@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>تسجيل الدخول</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 h-screen flex items-center justify-center">
+    <div class="bg-white/10 backdrop-blur-md p-8 rounded-2xl shadow-2xl w-96 border border-white/20">
+        <h2 class="text-2xl font-bold text-white text-center mb-6">تسجيل الدخول</h2>
+        
+        <form id="loginForm" class="space-y-4">
+            <div>
+                <label class="block text-gray-300 mb-2">البريد الإلكتروني</label>
+                <input type="email" id="userEmail" required class="w-full p-3 rounded-lg bg-slate-800 text-white border border-slate-700 focus:border-blue-500 outline-none" placeholder="example@mail.com">
+            </div>
+            <div>
+                <label class="block text-gray-300 mb-2">كلمة المرور</label>
+                <input type="password" id="userPass" required class="w-full p-3 rounded-lg bg-slate-800 text-white border border-slate-700 focus:border-blue-500 outline-none" placeholder="••••••••">
+            </div>
+            
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 rounded-lg transition">دخول</button>
+        </form>
+
+        <div class="mt-4 text-center flex justify-between text-sm">
+            <a href="forgot-password.html" class="text-blue-400 hover:underline">نسيت الباسورد؟</a>
+            <a href="register.html" class="text-gray-400 hover:underline">إنشاء حساب جديد</a>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const emailInput = document.getElementById('userEmail').value;
+            const passInput = document.getElementById('userPass').value;
+
+            // 1. جلب بيانات المستخدم اللي سجل حساب جديد من الـ localStorage
+            const savedUser = JSON.parse(localStorage.getItem('savedUser'));
+
+            // 2. التحقق: هل الإيميل والباسورد مطابقين للي متسجل؟
+            if (savedUser && emailInput === savedUser.email && passInput === savedUser.pass) {
+                
+                // 3. النجاح: حفظ حالة الدخول ونقل "الاسم المسجل" (مثل: حازم) للداشبورد
+                localStorage.setItem('isLoggedIn', 'true');
+                localStorage.setItem('userName', savedUser.name); // هنا بننقل الاسم الحقيقي
+                
+                // 4. التوجه للداشبورد
+                window.location.href = 'dashboard.html'; 
+            } else {
+                // فشل الدخول
+                alert('عفواً! الإيميل أو كلمة المرور غير صحيحة، أو ربما لم تنشئ حساباً بعد.');
+            }
+        });
+    </script>
+</body>
+</html>

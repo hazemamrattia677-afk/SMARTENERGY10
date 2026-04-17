@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>إنشاء حساب جديد</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-900 h-screen flex items-center justify-center">
+    <div class="bg-white/10 backdrop-blur-md p-8 rounded-2xl shadow-2xl w-96 border border-white/20">
+        <h2 class="text-2xl font-bold text-white text-center mb-6">إنشاء حساب جديد</h2>
+        
+        <form id="registerForm" class="space-y-4">
+            <div>
+                <label class="block text-gray-300 mb-2">الاسم الكامل</label>
+                <input type="text" id="regName" required class="w-full p-3 rounded-lg bg-slate-800 text-white border border-slate-700 focus:border-blue-500 outline-none" placeholder="أحمد محمد">
+            </div>
+            <div>
+                <label class="block text-gray-300 mb-2">البريد الإلكتروني</label>
+                <input type="email" id="regEmail" required class="w-full p-3 rounded-lg bg-slate-800 text-white border border-slate-700 focus:border-blue-500 outline-none" placeholder="example@mail.com">
+            </div>
+            <div>
+                <label class="block text-gray-300 mb-2">كلمة المرور</label>
+                <input type="password" id="regPass" required class="w-full p-3 rounded-lg bg-slate-800 text-white border border-slate-700 focus:border-blue-500 outline-none" placeholder="••••••••">
+            </div>
+            
+            <button type="submit" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 rounded-lg transition">إنشاء الحساب</button>
+        </form>
+
+        <div class="mt-4 text-center">
+            <p class="text-gray-400 text-sm">لديك حساب بالفعل؟ <a href="login.html" class="text-blue-400 hover:underline">سجل دخولك هنا</a></p>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('registerForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const name = document.getElementById('regName').value;
+            const email = document.getElementById('regEmail').value;
+            const pass = document.getElementById('regPass').value;
+
+            // تخزين بيانات المستخدم (كأننا بنسجل في داتابيز)
+            const userData = {
+                name: name,
+                email: email,
+                pass: pass
+            };
+
+            // حفظ البيانات في localStorage
+            localStorage.setItem('savedUser', JSON.stringify(userData));
+            
+            alert('تم إنشاء الحساب بنجاح! حولك لصفحة الدخول..');
+            
+            // التحويل لصفحة تسجيل الدخول
+            window.location.href = 'login.html';
+        });
+    </script>
+</body>
+</html>

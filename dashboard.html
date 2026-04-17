@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Energy Pro | داشبورد</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"/>
+    <style>
+        :root {
+            --bg-main: #020617;
+            --text-main: #ffffff;
+            --glass-bg: rgba(15, 23, 42, 0.8);
+            --border-color: rgba(255, 255, 255, 0.05);
+            --card-text: #cbd5e1;
+            --accent: #3b82f6;
+            --analysis-solid-bg: #020617;
+        }
+
+        .light-theme {
+            --bg-main: #f1f5f9;
+            --text-main: #0f172a;
+            --glass-bg: rgba(255, 255, 255, 0.9);
+            --border-color: rgba(0, 0, 0, 0.1);
+            --card-text: #334155;
+            --analysis-solid-bg: #ffffff;
+        }
+
+        body { background-color: var(--bg-main); color: var(--text-main); transition: 0.3s; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; overflow-x: hidden; }
+        .glass { background: var(--glass-bg); backdrop-filter: blur(12px); border: 1px solid var(--border-color); box-shadow: 0 8px 32px 0 rgba(0,0,0,0.3); }
+        .sidebar { transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1); right: 0; left: auto; }
+        .hidden-sidebar { transform: translateX(100%); }
+        [dir="ltr"] .sidebar { right: auto; left: 0; }
+        [dir="ltr"] .hidden-sidebar { transform: translateX(-100%); }
+        .hidden { display: none !important; }
+        
+        #analysisSection { 
+            background-color: var(--analysis-solid-bg) !important; 
+            backdrop-filter: none !important; 
+            opacity: 1 !important;
+        }
+
+        .stat-card { transition: all 0.3s ease; border-bottom: 4px solid transparent; }
+        .stat-card:hover { transform: translateY(-5px); background: rgba(255,255,255,0.03); }
+        
+        .progress-bar { height: 8px; border-radius: 4px; background: rgba(0,0,0,0.1); overflow: hidden; }
+        .progress-fill { height: 100%; transition: width 1s ease-in-out; }
+
+        /* أنميشن التنبيهات */
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .animate-notification { animation: slideIn 0.5s ease-out forwards; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <div id="sidebar" class="sidebar hidden-sidebar fixed top-0 right-0 h-full w-72 glass z-[150] p-8 shadow-2xl">
+        <button onclick="toggleSidebar()" class="mb-10 text-2xl text-blue-400 hover:rotate-90 transition-transform"><i class="fas fa-times"></i></button>
+        <div class="space-y-6">
+            <div class="flex flex-col items-center mb-10">
+                <div class="relative">
+                    <img id="sideAvatar" src="https://ui-avatars.com/api/?name=User&background=3b82f6&color=fff" class="w-24 h-24 rounded-full border-4 border-blue-500 shadow-lg shadow-blue-500/20 mb-3">
+                    <div class="absolute bottom-4 right-1 w-6 h-6 bg-green-500 border-4 border-[#0f172a] rounded-full"></div>
+                </div>
+                <h3 id="sideName" class="font-bold text-xl tracking-tight"></h3>
+                <span class="text-[10px] text-blue-400 font-bold uppercase tracking-widest" data-key="premium_member">Premium Member</span>
+            </div>
+            <nav class="space-y-2">
+                <a href="javascript:void(0)" onclick="openProfile()" class="flex items-center p-3 hover:bg-blue-500/10 rounded-2xl transition group">
+                    <i class="fas fa-user-cog ml-3 text-slate-400 group-hover:text-blue-400"></i> <span data-key="profile_settings">إعدادات البروفايل</span>
+                </a>
+                <a href="javascript:void(0)" onclick="openAnalysis()" class="flex items-center p-3 hover:bg-blue-500/10 rounded-2xl transition group">
+                    <i class="fas fa-chart-pie ml-3 text-slate-400 group-hover:text-blue-400"></i> <span data-key="advanced_analysis">تحليل البيانات المتقدم</span>
+                </a>
+                <hr class="border-slate-800 my-4">
+                <a href="#" class="flex items-center p-3 text-red-400 hover:bg-red-500/10 rounded-2xl transition">
+                    <i class="fas fa-sign-out-alt ml-3"></i> <span data-key="logout">تسجيل الخروج</span>
+                </a>
+            </nav>
+        </div>
+    </div>
+
+    <div id="profileSection" class="hidden fixed inset-0 bg-black/90 z-[200] flex items-center justify-center p-4">
+        <div class="glass w-full max-w-lg p-8 rounded-[2.5rem] relative">
+            <button onclick="closeAllSections()" class="absolute top-8 left-8 text-2xl text-red-400"><i class="fas fa-times"></i></button>
+            <h2 class="text-3xl font-black mb-8 text-white" data-key="edit_account">تعديل الحساب</h2>
+            <div class="space-y-6">
+                <div class="text-center">
+                    <img id="profilePreview" src="https://ui-avatars.com/api/?name=User&background=3b82f6&color=fff" class="w-28 h-28 rounded-full border-4 border-blue-500 mx-auto mb-4 shadow-2xl">
+                    <button class="text-xs font-bold text-blue-400 hover:underline" data-key="update_photo">تحديث صورة الملف الشخصي</button>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold mb-2 opacity-50 uppercase tracking-widest">Display Name</label>
+                    <input type="text" id="editUserName" class="w-full bg-white/5 p-4 rounded-2xl border border-white/10 outline-none focus:border-blue-500 transition-colors">
+                </div>
+                <button onclick="saveProfile()" class="w-full bg-blue-600 hover:bg-blue-700 py-4 rounded-2xl font-black text-white shadow-xl shadow-blue-600/20 transition-all active:scale-95" data-key="save_btn">حفظ التغييرات</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="analysisSection" class="hidden fixed inset-0 z-[200] overflow-y-auto p-4 md:p-10">
+        <div class="max-w-7xl mx-auto space-y-8 pb-20">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 bg-blue-600/10 p-8 rounded-[2.5rem] border border-blue-500/20 shadow-2xl shadow-blue-900/10">
+                <div>
+                    <h2 class="text-4xl font-black mb-2">Smart Analysis <span class="text-blue-500">PRO</span></h2>
+                    <p class="opacity-70 font-medium" data-key="analysis_desc">نظرة شاملة ودقيقة على استهلاكك الطاقي وتوقعات الفاتورة</p>
+                </div>
+                <button onclick="closeAllSections()" class="bg-red-500 text-white px-10 py-4 rounded-2xl hover:bg-red-600 transition-all font-black shadow-lg shadow-red-500/20" data-key="close_report">إغلاق التقرير</button>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <div class="glass p-8 rounded-[2.5rem] stat-card border-blue-500/30 relative overflow-hidden group">
+                    <div class="absolute -right-4 -top-4 text-blue-500/5 text-7xl group-hover:scale-125 transition-transform"><i class="fas fa-calendar-alt"></i></div>
+                    <p class="text-xs font-black opacity-50 mb-3 tracking-widest uppercase" data-key="monthly_usage">الاستهلاك الشهري</p>
+                    <h4 class="text-4xl font-black" id="monthlyKwhDisplay">0 <span class="text-sm font-normal opacity-40">kWh</span></h4>
+                </div>
+                <div class="glass p-8 rounded-[2.5rem] stat-card border-yellow-500/30 relative overflow-hidden group">
+                    <div class="absolute -right-4 -top-4 text-yellow-500/5 text-7xl group-hover:scale-125 transition-transform"><i class="fas fa-layer-group"></i></div>
+                    <p class="text-xs font-black opacity-50 mb-3 tracking-widest uppercase" data-key="tier_label">الشريحة المتوقعة</p>
+                    <h4 class="text-4xl font-black text-yellow-500" id="tierDisplay">الأولى</h4>
+                </div>
+                <div class="glass p-8 rounded-[2.5rem] stat-card border-green-500/30 relative overflow-hidden group">
+                    <div class="absolute -right-4 -top-4 text-green-500/5 text-7xl group-hover:scale-125 transition-transform"><i class="fas fa-leaf"></i></div>
+                    <p class="text-xs font-black opacity-50 mb-3 tracking-widest uppercase" data-key="carbon_label">الأثر البيئي</p>
+                    <h4 class="text-4xl font-black text-green-400" id="carbonDisplay">0.0 <span class="text-sm font-normal">kg</span></h4>
+                </div>
+                <div class="glass p-8 rounded-[2.5rem] stat-card border-purple-500/30 relative overflow-hidden group">
+                    <div class="absolute -right-4 -top-4 text-purple-500/5 text-7xl group-hover:scale-125 transition-transform"><i class="fas fa-money-bill-wave"></i></div>
+                    <p class="text-xs font-black opacity-50 mb-3 tracking-widest uppercase" data-key="yearly_cost">التكلفة السنوية</p>
+                    <h4 class="text-4xl font-black text-purple-400" id="yearlyCostDisplay">0</h4>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="lg:col-span-2 glass p-10 rounded-[3rem] min-h-[500px] border border-white/5">
+                    <h3 class="font-black text-2xl mb-10" data-key="time_chart_title">تحليل المنحنى الزمني</h3>
+                    <div class="h-[350px]"><canvas id="advancedChart"></canvas></div>
+                </div>
+                <div class="glass p-10 rounded-[3rem] border border-white/5">
+                    <h3 class="font-black text-2xl mb-8" data-key="device_breakdown">توزيع الأجهزة</h3>
+                    <div id="deviceBreakdown" class="space-y-8"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="deviceModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-[110] flex items-center justify-center p-4">
+        <div class="glass w-full max-w-md p-10 rounded-[2.5rem] shadow-2xl">
+            <h3 class="text-3xl font-black mb-8 text-center" data-key="add_device_title">إضافة جهاز</h3>
+            <div class="space-y-4">
+                <input type="text" id="deviceNameInput" class="w-full bg-white/5 p-4 rounded-2xl border border-white/10 outline-none focus:border-blue-500 text-white" data-placeholder="input_name_placeholder">
+                <input type="text" id="deviceTypeInput" class="w-full bg-white/5 p-4 rounded-2xl border border-white/10 outline-none focus:border-blue-500 text-white" data-placeholder="input_type_placeholder">
+                <div class="grid grid-cols-2 gap-4">
+                    <input type="number" id="deviceWatts" class="w-full bg-white/5 p-4 rounded-2xl border border-white/10 outline-none text-white" placeholder="Watts">
+                    <input type="number" id="deviceHours" class="w-full bg-white/5 p-4 rounded-2xl border border-white/10 outline-none text-white" placeholder="Hours">
+                </div>
+                <div class="flex gap-4 pt-6">
+                    <button onclick="addNewDevice()" class="flex-1 bg-blue-600 text-white py-4 rounded-2xl font-black" data-key="btn_add">إضافة</button>
+                    <button onclick="toggleModal()" class="flex-1 bg-white/5 py-4 rounded-2xl font-black" data-key="btn_cancel">إلغاء</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <nav class="glass p-5 sticky top-0 z-50 flex justify-between items-center px-10 border-b border-white/5">
+        <div class="flex items-center gap-6">
+            <button onclick="toggleSidebar()" class="text-2xl text-blue-500"><i class="fas fa-bars-staggered"></i></button>
+            <h1 class="text-2xl font-black italic">SMART<span class="text-blue-500">ENERGY</span></h1>
+        </div>
+        
+        <div class="flex items-center gap-6">
+            <div class="flex items-center gap-2 bg-white/5 p-1 rounded-2xl border border-white/10">
+                <button onclick="toggleLanguage()" class="px-4 py-2 rounded-xl text-xs font-black transition-all hover:bg-blue-600 hover:text-white" id="langBtn">EN</button>
+                <div class="w-[1px] h-4 bg-white/10"></div>
+                <button onclick="toggleTheme()" class="w-10 h-10 flex items-center justify-center rounded-xl transition-all hover:bg-white/10">
+                    <i class="fas fa-moon" id="themeIcon"></i>
+                </button>
+            </div>
+
+            <div class="hidden md:flex items-center bg-white/5 rounded-xl px-3 py-1 border border-white/10">
+                <i class="fas fa-coins text-yellow-500 ml-2 text-xs"></i>
+                <select id="currency" onchange="updateGlobalStats()" class="bg-transparent text-xs font-bold outline-none cursor-pointer">
+                    <option value="EGP">EGP</option>
+                    <option value="USD">USD</option>
+                </select>
+            </div>
+            
+            <div class="flex items-center gap-3">
+                <p id="navUserName" class="text-sm font-black hidden sm:block"></p>
+                <div class="w-10 h-10 rounded-full border-2 border-blue-500 bg-blue-500/20 overflow-hidden">
+                    <img id="navAvatar" src="https://ui-avatars.com/api/?name=User&background=3b82f6&color=fff" class="w-full h-full object-cover">
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <main class="p-8 max-w-7xl mx-auto space-y-10">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+            <div class="glass p-8 rounded-[2.5rem] border-t-4 border-blue-600">
+                <p class="text-xs font-bold opacity-50 uppercase" data-key="total_daily_label">الاستهلاك اليومي</p>
+                <h3 class="text-4xl font-black mt-1"><span id="totalKwh">0</span> <span class="text-sm font-normal opacity-30">kWh</span></h3>
+            </div>
+            <div class="glass p-8 rounded-[2.5rem] border-t-4 border-green-500">
+                <p class="text-xs font-bold opacity-50 uppercase" data-key="bill_label">الفاتورة اليومية</p>
+                <h3 class="text-4xl font-black mt-1 text-green-500" id="totalBill">0</h3>
+            </div>
+            <div class="glass p-8 rounded-[2.5rem] border-t-4 border-yellow-500">
+                <p class="text-xs font-bold opacity-50 uppercase" data-key="devices_count_label">الأجهزة المضافة</p>
+                <h3 class="text-4xl font-black mt-1" id="deviceCount">0</h3>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-10">
+            <div class="lg:col-span-2 space-y-8">
+                <div class="flex justify-between items-end">
+                    <div>
+                        <h2 class="text-3xl font-black" data-key="my_devices_title">أجهزتك الذكية</h2>
+                        <p class="text-sm opacity-50 mt-1">إدارة استهلاك كل جهاز على حدة</p>
+                    </div>
+                    <button onclick="toggleModal()" class="bg-blue-600 text-white px-8 py-4 rounded-[1.25rem] font-black" data-key="add_device_btn">+ إضافة جهاز</button>
+                </div>
+                <div id="devicesGrid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+                <div id="emptyState" class="glass rounded-[3rem] text-center py-24 opacity-40 border-dashed border-2 border-white/10">
+                    <i class="fas fa-cloud-sun text-7xl mb-6"></i>
+                    <p class="text-lg font-bold" data-key="empty_state">ابدأ بإضافة أول جهاز لمتابعة استهلاكك</p>
+                </div>
+            </div>
+
+            <div class="space-y-8">
+                <div class="glass p-8 rounded-[2.5rem]">
+                    <h2 class="text-xl font-black mb-6" data-key="quick_analysis_title">تحليل سريع</h2>
+                    <div class="h-[250px]"><canvas id="mainChart"></canvas></div>
+                </div>
+                <div class="glass p-8 rounded-[2.5rem] border-r-8 border-blue-500">
+                    <h2 class="text-xl font-black mb-6 text-blue-400 flex items-center gap-3">
+                        <i class="fas fa-lightbulb"></i> <span data-key="tips_title">نصائح ذكية</span>
+                    </h2>
+                    <div id="tipsContainer" class="space-y-4">
+                        <p class="text-sm opacity-50 italic" data-key="tips_empty">سيتم تحليل بياناتك لتقديم نصائح توفير مخصصة.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const i18n = {
+            ar: {
+                profile_settings: "إعدادات البروفايل",
+                advanced_analysis: "تحليل البيانات المتقدم",
+                logout: "تسجيل الخروج",
+                premium_member: "عضو مميز",
+                edit_account: "تعديل الحساب",
+                update_photo: "تحديث صورة الملف الشخصي",
+                save_btn: "حفظ التغييرات",
+                analysis_desc: "نظرة شاملة ودقيقة على استهلاكك الطاقي وتوقعات الفاتورة",
+                close_report: "إغلاق التقرير",
+                monthly_usage: "الاستهلاك الشهري",
+                tier_label: "الشريحة المتوقعة",
+                carbon_label: "الأثر البيئي",
+                yearly_cost: "التكلفة السنوية",
+                time_chart_title: "تحليل المنحنى الزمني",
+                device_breakdown: "توزيع الأجهزة",
+                add_device_title: "إضافة جهاز جديد",
+                input_name_placeholder: "مثال: تكييف الصالة",
+                input_type_placeholder: "نوع الجهاز (تكييف...)",
+                btn_add: "إضافة",
+                btn_cancel: "إلغاء",
+                total_daily_label: "الاستهلاك اليومي",
+                bill_label: "الفاتورة اليومية",
+                devices_count_label: "الأجهزة المضافة",
+                my_devices_title: "أجهزتك الذكية",
+                add_device_btn: "+ إضافة جهاز",
+                empty_state: "لا توجد أجهزة مضافة حالياً",
+                quick_analysis_title: "التحليل البياني",
+                tips_title: "نصائح ذكية",
+                tips_empty: "أضف أجهزة للحصول على نصائح مخصصة."
+            },
+            en: {
+                profile_settings: "Profile Settings",
+                advanced_analysis: "Advanced Analysis",
+                logout: "Logout",
+                premium_member: "Premium Member",
+                edit_account: "Edit Account",
+                update_photo: "Change Photo",
+                save_btn: "Save Changes",
+                analysis_desc: "A comprehensive look at your energy usage and bills",
+                close_report: "Close Report",
+                monthly_usage: "Monthly Usage",
+                tier_label: "Expected Tier",
+                carbon_label: "Eco Impact",
+                yearly_cost: "Yearly Cost",
+                time_chart_title: "Time Analysis",
+                device_breakdown: "Device Breakdown",
+                add_device_title: "Add Device",
+                input_name_placeholder: "e.g. Living Room AC",
+                input_type_placeholder: "Type (AC, Fridge...)",
+                btn_add: "Add",
+                btn_cancel: "Cancel",
+                total_daily_label: "Daily Usage",
+                bill_label: "Daily Bill",
+                devices_count_label: "Devices Active",
+                my_devices_title: "Your Devices",
+                add_device_btn: "+ Add New",
+                empty_state: "Start by adding your first device",
+                quick_analysis_title: "Quick Insights",
+                tips_title: "Smart Tips",
+                tips_empty: "Add devices to see saving tips."
+            }
+        };
+
+        let currentLang = localStorage.getItem('appLang') || 'ar';
+        let devices = JSON.parse(localStorage.getItem('savedDevices')) || [];
+        let myChart, advancedChart;
+
+        window.onload = () => {
+            const userName = localStorage.getItem('userName') || "أحمد محمد";
+            updateUserDisplay(userName);
+            initChart();
+            renderDevices();
+            updateGlobalStats();
+            applyLanguage();
+        };
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'ar' ? 'en' : 'ar';
+            localStorage.setItem('appLang', currentLang);
+            applyLanguage();
+        }
+
+        function applyLanguage() {
+            const dict = i18n[currentLang];
+            document.documentElement.lang = currentLang;
+            document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+            document.getElementById('langBtn').innerText = currentLang === 'ar' ? 'EN' : 'AR';
+            document.querySelectorAll('[data-key]').forEach(el => el.innerText = dict[el.getAttribute('data-key')]);
+            document.querySelectorAll('[data-placeholder]').forEach(el => el.placeholder = dict[el.getAttribute('data-placeholder')]);
+            renderDevices();
+            updateGlobalStats();
+        }
+
+        function toggleTheme() {
+            document.body.classList.toggle('light-theme');
+            const icon = document.getElementById('themeIcon');
+            icon.classList.toggle('fa-moon');
+            icon.classList.toggle('fa-sun');
+        }
+
+        function updateUserDisplay(name) {
+            document.getElementById('navUserName').innerText = name;
+            document.getElementById('sideName').innerText = name;
+            document.getElementById('editUserName').value = name;
+        }
+
+        function saveProfile() {
+            const newName = document.getElementById('editUserName').value;
+            if(newName.trim()) {
+                localStorage.setItem('userName', newName);
+                updateUserDisplay(newName);
+                closeAllSections();
+            }
+        }
+
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('hidden-sidebar'); }
+        function toggleModal() { document.getElementById('deviceModal').classList.toggle('hidden'); }
+        function closeAllSections() {
+            document.getElementById('profileSection').classList.add('hidden');
+            document.getElementById('analysisSection').classList.add('hidden');
+        }
+        function openProfile() { toggleSidebar(); document.getElementById('profileSection').classList.remove('hidden'); }
+        function openAnalysis() { toggleSidebar(); document.getElementById('analysisSection').classList.remove('hidden'); initAdvancedChart(); }
+
+        function addNewDevice() {
+            const name = document.getElementById('deviceNameInput').value;
+            const type = document.getElementById('deviceTypeInput').value;
+            const watts = parseFloat(document.getElementById('deviceWatts').value);
+            const hours = parseFloat(document.getElementById('deviceHours').value);
+            
+            if (!name || isNaN(watts) || isNaN(hours)) return;
+            
+            const newDevice = { id: Date.now(), name, type, watts, hours, kwhDaily: (watts * hours) / 1000 };
+            devices.push(newDevice);
+            localStorage.setItem('savedDevices', JSON.stringify(devices));
+
+            renderDevices(); 
+            updateGlobalStats(); 
+            toggleModal();
+
+            document.getElementById('deviceNameInput').value = '';
+            document.getElementById('deviceTypeInput').value = '';
+            document.getElementById('deviceWatts').value = '';
+            document.getElementById('deviceHours').value = '';
+        }
+
+        function deleteDevice(id) {
+            devices = devices.filter(d => d.id !== id);
+            localStorage.setItem('savedDevices', JSON.stringify(devices));
+            renderDevices();
+            updateGlobalStats();
+            if(!document.getElementById('analysisSection').classList.contains('hidden')) initAdvancedChart();
+        }
+
+        function renderDevices() {
+            const grid = document.getElementById('devicesGrid');
+            grid.innerHTML = '';
+            document.getElementById('emptyState').classList.toggle('hidden', devices.length > 0);
+            
+            devices.forEach(dev => {
+                const card = document.createElement('div');
+                card.className = "glass p-6 rounded-[2rem] border-r-8 border-blue-500 transition-all hover:scale-[1.02] flex justify-between items-center";
+                card.innerHTML = `
+                    <div>
+                        <h4 class="font-black">${dev.name}</h4>
+                        <span class="text-[10px] opacity-50 uppercase">${dev.type}</span>
+                        <p class="text-blue-500 font-black mt-1">${dev.kwhDaily.toFixed(2)} kWh</p>
+                    </div>
+                    <button onclick="deleteDevice(${dev.id})" class="text-red-500 hover:text-red-400 p-2 text-xl">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>`;
+                grid.appendChild(card);
+            });
+        }
+
+        // --- وظائف التنبيهات والنصائح الجديدة ---
+        function updateSmartTips() {
+            const tipsContainer = document.getElementById('tipsContainer');
+            let tips = [];
+            const total = devices.reduce((sum, d) => sum + d.kwhDaily, 0);
+
+            if (devices.length === 0) {
+                tips.push(currentLang === 'ar' ? "أضف أجهزتك لبدء تلقي نصائح توفير مخصصة." : "Add devices for custom saving tips.");
+            } else {
+                const hasAC = devices.some(d => d.name.includes('تكييف') || d.type.includes('تكييف') || d.name.toLowerCase().includes('ac'));
+                if (hasAC) tips.push(currentLang === 'ar' ? "ضبط التكييف على 24 درجة يوفر الكثير من الكهرباء." : "Setting AC to 24°C saves significant energy.");
+                if (total > 10) tips.push(currentLang === 'ar' ? "استهلاكك اليومي مرتفع، حاول تقليل ساعات تشغيل الأجهزة غير الضرورية." : "High daily usage! Try reducing non-essential hours.");
+                tips.push(currentLang === 'ar' ? "تجنب استخدام الأجهزة عالية الاستهلاك في وقت الذروة (6م - 10م)." : "Avoid heavy appliance use during peak hours (6PM-10PM).");
+            }
+
+            tipsContainer.innerHTML = tips.map(tip => `
+                <div class="flex items-start gap-3 p-3 bg-white/5 rounded-xl">
+                    <i class="fas fa-check-circle text-blue-500 mt-1"></i>
+                    <p class="text-sm opacity-80">${tip}</p>
+                </div>
+            `).join('');
+        }
+
+        function checkNotifications() {
+            const total = devices.reduce((sum, d) => sum + d.kwhDaily, 0);
+            if (total > 15) {
+                showToast(currentLang === 'ar' ? "تنبيه: استهلاك مرتفع!" : "Alert: High Usage!", "warning");
+            }
+        }
+
+        function showToast(msg, type) {
+            const toast = document.createElement('div');
+            toast.className = `fixed bottom-10 left-10 p-5 rounded-2xl glass border-l-4 ${type==='warning'?'border-red-500':'border-blue-500'} animate-notification z-[300] shadow-2xl`;
+            toast.innerHTML = `<div class="flex items-center gap-3"><i class="fas fa-exclamation-triangle ${type==='warning'?'text-red-500':'text-blue-500'}"></i> <span class="font-bold">${msg}</span></div>`;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 5000);
+        }
+
+        function updateGlobalStats() {
+            const total = devices.reduce((sum, d) => sum + d.kwhDaily, 0);
+            document.getElementById('totalKwh').innerText = total.toFixed(2);
+            const currency = document.getElementById('currency').value;
+            const rate = currency === 'USD' ? 0.03 : 1.5;
+            document.getElementById('totalBill').innerText = (total * rate).toFixed(2) + " " + currency;
+            document.getElementById('deviceCount').innerText = devices.length;
+            
+            updateSmartTips();
+            checkNotifications();
+
+            if (myChart) {
+                myChart.data.labels = devices.slice(0, 5).map(d => d.name);
+                myChart.data.datasets[0].data = devices.slice(0, 5).map(d => d.kwhDaily);
+                myChart.update();
+            }
+        }
+
+        function initChart() {
+            const ctx = document.getElementById('mainChart').getContext('2d');
+            myChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: { labels: [], datasets: [{ data: [], backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6'] }] },
+                options: { plugins: { legend: { display: false } }, cutout: '70%', responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        function initAdvancedChart() {
+            const total = parseFloat(document.getElementById('totalKwh').innerText) || 0;
+            const monthly = total * 30;
+            document.getElementById('monthlyKwhDisplay').innerHTML = `${monthly.toFixed(1)} <span class="text-sm font-normal opacity-40">kWh</span>`;
+            document.getElementById('yearlyCostDisplay').innerText = (monthly * 12 * 1.5).toFixed(0) + " EGP";
+            document.getElementById('carbonDisplay').innerText = (monthly * 0.47).toFixed(1) + " kg";
+            
+            let tier = currentLang === 'ar' ? "الأولى" : "First";
+            if(monthly > 50) tier = currentLang === 'ar' ? "الثانية" : "Second";
+            if(monthly > 100) tier = currentLang === 'ar' ? "الثالثة" : "Third";
+            document.getElementById('tierDisplay').innerText = tier;
+
+            const ctx = document.getElementById('advancedChart').getContext('2d');
+            if(advancedChart) advancedChart.destroy();
+            advancedChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Week 1', 'Week 2', 'Week 3', 'Week 4'],
+                    datasets: [{ label: 'kWh', data: [monthly/4.2, monthly/3.8, monthly/4.5, monthly/4], borderColor: '#3b82f6', tension: 0.4, fill: true, backgroundColor: 'rgba(59, 130, 246, 0.1)' }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+
+            const breakdown = document.getElementById('deviceBreakdown');
+            breakdown.innerHTML = '';
+            devices.sort((a,b) => b.kwhDaily - a.kwhDaily).slice(0, 4).forEach(d => {
+                const perc = total > 0 ? ((d.kwhDaily / total) * 100).toFixed(0) : 0;
+                breakdown.innerHTML += `<div class="space-y-2"><div class="flex justify-between text-xs font-bold"><span>${d.name}</span><span>${perc}%</span></div><div class="progress-bar"><div class="progress-fill" style="width: ${perc}%; background: #3b82f6"></div></div></div>`;
+            });
+        }
+    </script>
+</body>
+</html>
